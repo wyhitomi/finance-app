@@ -11,7 +11,9 @@
   "auth.totp_invalid": "Código inválido.",
   "auth.totp_not_started": "Comece a configuração do código de verificação primeiro.",
   "errors.conflict": "Já existe um registro com esses dados.",
+  "errors.constraint": "Os dados não respeitam as regras de negócio.",
   "errors.forbidden": "Você não tem permissão para esta ação.",
+  "errors.in_use": "Este registro está em uso e não pode ser removido.",
   "errors.not_found": "Registro não encontrado.",
   "errors.validation": "Alguns campos estão inválidos."
 }

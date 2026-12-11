@@ -106,3 +106,26 @@ async def passkey_login(
         "/api/auth/passkey/login/verify",
         json={"credential": authenticator.get(r.json(), **kwargs)},
     )
+
+
+@pytest.fixture
+async def login(
+    api_app: FastAPI, test_db: TestDatabase
+) -> AsyncIterator[Callable[[uuid.UUID], Any]]:
+    """login(user_id) -> a client with a fresh passkey session for that user."""
+    clients: list[httpx.AsyncClient] = []
+
+    async def _login(user_id: uuid.UUID) -> httpx.AsyncClient:
+        ip = f"10.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}"  # noqa: S311
+        c = httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=api_app, client=(ip, 50000)),
+            base_url=ORIGIN,
+            headers={"Origin": ORIGIN},
+        )
+        clients.append(c)
+        await register_via_invitation(c, make_invitation(test_db, user_id=user_id))
+        return c
+
+    yield _login
+    for c in clients:
+        await c.aclose()
