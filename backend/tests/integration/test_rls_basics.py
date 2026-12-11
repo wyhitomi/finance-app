@@ -1,0 +1,62 @@
+"""Baseline RLS guarantees (the full isolation suite lives in tests/isolation)."""
+
+import psycopg
+
+from tests.conftest import TestDatabase
+
+RLS_TABLES = {
+    "tenants",
+    "users",
+    "entities",
+    "memberships",
+    "accounts",
+    "account_grants",
+    "categories",
+    "service_accounts",
+    "transactions",
+    "splits",
+    "audit_log",
+}
+
+
+def test_api_role_cannot_bypass_rls(test_db: TestDatabase) -> None:
+    with psycopg.connect(test_db.api_url) as conn:
+        row = conn.execute(
+            "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
+        ).fetchone()
+    assert row == (False, False)
+
+
+def test_rls_enabled_on_every_business_table(test_db: TestDatabase) -> None:
+    with psycopg.connect(test_db.owner_url) as conn:
+        rows = conn.execute(
+            """SELECT relname FROM pg_class
+               WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'
+                 AND relrowsecurity AND relname = ANY(%s)""",
+            (list(RLS_TABLES),),
+        ).fetchall()
+    assert {r[0] for r in rows} == RLS_TABLES
+
+
+def test_every_public_table_is_covered(test_db: TestDatabase) -> None:
+    """New tables must be added to RLS (job-queue tables are the only exception)."""
+    with psycopg.connect(test_db.owner_url) as conn:
+        rows = conn.execute(
+            """SELECT relname FROM pg_class
+               WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'
+                 AND relname NOT LIKE 'procrastinate%%' AND relname <> 'alembic_version'"""
+        ).fetchall()
+    assert {r[0] for r in rows} <= RLS_TABLES | AUTH_TABLES
+
+
+AUTH_TABLES: set[str] = set()
+
+
+def test_anonymous_sees_nothing(test_db: TestDatabase) -> None:
+    with psycopg.connect(test_db.owner_url) as owner:
+        owner.execute("INSERT INTO tenants (name) VALUES ('Visible only to members')")
+        owner.commit()
+    with psycopg.connect(test_db.api_url) as conn:
+        for table in sorted(RLS_TABLES):
+            row = conn.execute(f"SELECT count(*) FROM {table}").fetchone()
+            assert row == (0,), table

@@ -34,9 +34,11 @@ Edge: Caddy. Quality: ruff, mypy --strict, pytest (+testcontainers); eslint, pre
 ## Security model (two layers)
 1. **API RBAC**: FastAPI dependencies check the caller's role on the entity
    (`owner` > `approver` > `editor` > `viewer`; service accounts read and propose, never approve).
-2. **Row-Level Security**: the API connects as `finance_api` (no `BYPASSRLS`, tables use
-   `FORCE ROW LEVEL SECURITY`). Each DB transaction runs `SET LOCAL app.user_id = ...` (or
-   `app.service_account_id`). Policies filter by membership and, if present, `account_grants`.
+2. **Row-Level Security**: the API connects as `finance_api` (no `BYPASSRLS`; RLS is ENABLEd
+   on every business table). Each DB transaction sets the actor with
+   `set_config('app.user_id', ..., true)` (= `SET LOCAL`) or `app.service_account_id`, see
+   `app/db/session.py`. Policies filter by membership, role and, if present, `account_grants`.
+   Helpers live in schema `app` (`app.visible_entity_ids()`, `app.has_role()`, ...).
 - Migrations/seed run as `finance_owner`. Never give the API that role.
 - Isolation tests in `backend/tests/isolation/` are the most important acceptance tests: any change
   touching tables or policies must keep them green and add cases for new tables.
