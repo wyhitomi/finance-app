@@ -9,7 +9,7 @@ services:
   web:
     image: node:22-alpine
     working_dir: /app
-    user: "node"
+    # Dev-only container: runs as root so `npm ci` can write to the fresh node_modules volume.
     command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run dev -- --host 0.0.0.0"]
     environment:
       VITE_API_PROXY: http://api:8000
@@ -19,7 +19,6 @@ services:
       - web-node-modules:/app/node_modules
     networks: [edge, internal]
     security_opt: ["no-new-privileges:true"]
-    cap_drop: [ALL]
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
       interval: 10s
