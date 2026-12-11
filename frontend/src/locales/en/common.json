@@ -1,0 +1,9 @@
+{
+  "app": {
+    "name": "Finances",
+    "tagline": "Personal, family and business finances in one place."
+  },
+  "format": {
+    "accountCount": "{count, plural, =0 {No accounts} one {# account} other {# accounts}}"
+  }
+}

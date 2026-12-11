@@ -44,7 +44,7 @@ logs: ## Follow stack logs
 .PHONY: lint
 lint: ## Lint and format-check backend and frontend
 	$(BACKEND) uv run ruff check . && uv run ruff format --check .
-	$(FRONTEND) npm run lint && npm run format:check
+	$(FRONTEND) npm run lint && npm run format:check && npm run i18n:check
 
 .PHONY: typecheck
 typecheck: ## Static type checks

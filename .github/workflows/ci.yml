@@ -55,6 +55,8 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      - name: i18n catalogs (fails on missing pt-BR keys)
+        run: npm run i18n:check
       - run: npm test
       - run: npm run build
 
