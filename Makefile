@@ -56,6 +56,10 @@ test: ## Run all tests (uses testcontainers unless TEST_DATABASE_URL is set)
 	$(BACKEND) uv run pytest
 	$(FRONTEND) npm test
 
+.PHONY: test-isolation
+test-isolation: ## RLS isolation acceptance tests only (M1)
+	$(BACKEND) uv run pytest -v tests/isolation tests/integration/test_rls_basics.py
+
 .PHONY: check
 check: lint typecheck test ## Lint + types + tests
 
