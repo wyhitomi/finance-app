@@ -54,6 +54,19 @@ invite: ## One-time passkey enrollment link for a user: make invite EMAIL=wagner
 	@test -n "$(EMAIL)" || (echo "usage: make invite EMAIL=..." && exit 1)
 	$(COMPOSE) run --rm migrate python -m app.cli enroll "$(EMAIL)"
 
+.PHONY: backup
+backup: ## Run one encrypted backup now (pg_dump | restic -> S3)
+	$(COMPOSE) --profile ops run --rm --no-deps backup backup.sh
+
+.PHONY: backup-up
+backup-up: ## Start the scheduled backup service (every BACKUP_INTERVAL_HOURS)
+	$(COMPOSE) --profile ops up -d backup
+
+.PHONY: restore-check
+restore-check: ## Restore the latest backup into a throwaway database and compare counts
+	. deploy/.env && $(COMPOSE) --profile ops run --rm --no-deps \
+	  -e PGUSER=postgres -e PGPASSWORD="$$POSTGRES_PASSWORD" backup restore-check.sh
+
 .PHONY: lint
 lint: ## Lint and format-check backend and frontend
 	$(BACKEND) uv run ruff check . && uv run ruff format --check .

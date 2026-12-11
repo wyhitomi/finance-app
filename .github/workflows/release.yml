@@ -26,6 +26,8 @@ jobs:
             context: frontend
           - name: minio
             context: deploy/minio
+          - name: backup
+            context: deploy/backup
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3

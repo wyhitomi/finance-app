@@ -9,6 +9,7 @@ sed -e "s|change-me-postgres|$(rand)|" \
     -e "s|change-me-owner|$(rand)|" \
     -e "s|change-me-api|$(rand)|" \
     -e "s|change-me-minio|$(rand)|" \
+    -e "s|change-me-restic|$(rand)|" \
     -e "s|change-me-encryption-key|$key|" \
     .env.example > .env
 chmod 600 .env

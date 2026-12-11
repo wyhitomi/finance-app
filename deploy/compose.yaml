@@ -122,6 +122,30 @@ services:
       timeout: 5s
       retries: 10
 
+  # Encrypted backups (pg_dump + restic). Not started by default: `make backup-up`,
+  # or one-off `make backup` / `make restore-check`. See README "Backup".
+  backup:
+    <<: *hardening
+    profiles: ["ops"]
+    image: ${FINAPP_IMAGE_PREFIX:-ghcr.io/wyhitomi/finance-app}-backup:${FINAPP_VERSION:-latest}
+    build: { context: ./backup }
+    environment:
+      PGHOST: postgres
+      PGDATABASE: finance
+      PGUSER: finance_owner
+      PGPASSWORD: ${FINAPP_DB_OWNER_PASSWORD}
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-s3:http://minio:9000/finapp-backups}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?set in .env}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-${MINIO_ROOT_USER}}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-${MINIO_ROOT_PASSWORD}}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      TZ: America/Sao_Paulo
+    tmpfs: ["/tmp"]
+    networks: [internal, edge]  # edge: reach an off-site S3
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio: { condition: service_healthy }
+
 networks:
   edge: {}
   internal:

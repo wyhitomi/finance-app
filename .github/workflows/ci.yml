@@ -74,7 +74,7 @@ jobs:
             /src
 
   stack:
-    name: Compose smoke test (M0)
+    name: Compose smoke test (M0) + backup/restore
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
@@ -88,6 +88,14 @@ jobs:
         run: |
           curl -fsS --cacert <(docker compose --env-file deploy/.env -f deploy/compose.yaml exec -T caddy cat /data/caddy/pki/authorities/local/root.crt) \
             --resolve financas.localhost:443:127.0.0.1 https://financas.localhost/healthz
+      - name: Seed fictitious data
+        run: docker compose --env-file deploy/.env -f deploy/compose.yaml run --rm -e FINAPP_ENV=dev migrate python -m app.cli seed
+      - name: Backup and restore into a throwaway database
+        run: |
+          set -a; . deploy/.env; set +a
+          C="docker compose --env-file deploy/.env -f deploy/compose.yaml --profile ops"
+          $C run --rm --no-deps backup backup.sh
+          $C run --rm --no-deps -e PGUSER=postgres -e PGPASSWORD="$POSTGRES_PASSWORD" backup restore-check.sh
       - name: Logs on failure
         if: failure()
         run: docker compose --env-file deploy/.env -f deploy/compose.yaml logs --no-color
