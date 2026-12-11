@@ -41,6 +41,19 @@ down: ## Stop the stack
 logs: ## Follow stack logs
 	$(COMPOSE) logs -f
 
+.PHONY: migrate
+migrate: ## Apply database migrations (as finance_owner)
+	$(COMPOSE) run --rm migrate
+
+.PHONY: seed
+seed: ## Load fictitious dev data and print passkey enrollment links
+	$(COMPOSE) run --rm migrate python -m app.cli seed
+
+.PHONY: invite
+invite: ## One-time passkey enrollment link for a user: make invite EMAIL=wagner@example.test
+	@test -n "$(EMAIL)" || (echo "usage: make invite EMAIL=..." && exit 1)
+	$(COMPOSE) run --rm migrate python -m app.cli enroll "$(EMAIL)"
+
 .PHONY: lint
 lint: ## Lint and format-check backend and frontend
 	$(BACKEND) uv run ruff check . && uv run ruff format --check .

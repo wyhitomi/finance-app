@@ -6,7 +6,9 @@ from pathlib import Path
 from app.i18n import catalog, negotiate_locale, translate
 
 APP = Path(__file__).resolve().parents[2] / "app"
-CODE_RE = re.compile(r"""ApiError\(\s*\d{3}\s*,\s*["']([\w.]+)["']|["']((?:errors|auth)\.[a-z_]+)["']""")
+CODE_RE = re.compile(
+    r"""ApiError\(\s*\d{3}\s*,\s*["']([\w.]+)["']|["']((?:errors|auth)\.[a-z_]+)["']"""
+)
 
 
 def _codes_in_source() -> set[str]:
