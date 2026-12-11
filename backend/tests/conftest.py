@@ -8,6 +8,7 @@ import os
 import secrets
 from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -62,17 +63,14 @@ def pg_server_url() -> Iterator[str]:
         yield pg.get_connection_url()
 
 
-def create_roles(conn: psycopg.Connection) -> None:
-    """Mirror of deploy/postgres/initdb/10-roles.sh (roles are cluster-wide)."""
-    for role, pw in (("finance_owner", OWNER_PW), ("finance_api", API_PW)):
-        exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone()
-        if not exists:
-            conn.execute(
-                psycopg.sql.SQL(
-                    "CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS "
-                    "PASSWORD {}"
-                ).format(psycopg.sql.Identifier(role), psycopg.sql.Literal(pw))
-            )
+ROLES_SQL = Path(__file__).resolve().parents[2] / "deploy" / "postgres" / "initdb" / "roles.sql"
+
+
+def apply_roles_sql(conn: psycopg.Connection) -> None:
+    """Run the production roles.sql (psql variables replaced by literals)."""
+    sql = ROLES_SQL.read_text()
+    sql = sql.replace(":'owner_pw'", f"'{OWNER_PW}'").replace(":'api_pw'", f"'{API_PW}'")
+    conn.execute(sql.encode())
 
 
 def migrate(owner_url: str) -> None:
@@ -85,17 +83,10 @@ def migrate(owner_url: str) -> None:
 def test_db(pg_server_url: str) -> Iterator[TestDatabase]:
     dbname = f"finapp_test_{secrets.token_hex(4)}"
     with psycopg.connect(pg_server_url, autocommit=True) as conn:
-        create_roles(conn)
-        conn.execute(
-            psycopg.sql.SQL("CREATE DATABASE {} OWNER finance_owner").format(
-                psycopg.sql.Identifier(dbname)
-            )
-        )
+        conn.execute(psycopg.sql.SQL("CREATE DATABASE {}").format(psycopg.sql.Identifier(dbname)))
     admin_url = _with_db(pg_server_url, dbname)
     with psycopg.connect(admin_url, autocommit=True) as conn:
-        conn.execute("ALTER SCHEMA public OWNER TO finance_owner")
-        conn.execute("REVOKE ALL ON SCHEMA public FROM PUBLIC")
-        conn.execute("GRANT USAGE ON SCHEMA public TO finance_api")
+        apply_roles_sql(conn)
     db = TestDatabase(
         admin_url=admin_url,
         owner_url=_with_db(pg_server_url, dbname, "finance_owner", OWNER_PW),

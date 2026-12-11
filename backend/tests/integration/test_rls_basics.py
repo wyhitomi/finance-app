@@ -68,7 +68,7 @@ def test_anonymous_sees_nothing(test_db: TestDatabase) -> None:
                 (table, table),
             ).fetchone()
             if granted == (True,):
-                row = conn.execute(f"SELECT count(id) FROM {table}").fetchone()
+                row = conn.execute(f"SELECT count(*) FROM (SELECT 1 FROM {table}) t").fetchone()
                 assert row == (0,), table
 
 
@@ -80,8 +80,28 @@ def test_secret_columns_are_not_readable_by_api(test_db: TestDatabase) -> None:
             ("invitations", "token_hash"),
             ("user_totp", "secret_enc"),
             ("auth_challenges", "challenge"),
+            ("service_accounts", "token_hash"),
         ):
             row = conn.execute(
                 "SELECT has_column_privilege(%s, %s, 'SELECT')", (table, column)
             ).fetchone()
             assert row == (False,), f"{table}.{column}"
+
+
+def test_api_role_has_no_access_to_internal_auth_tables(test_db: TestDatabase) -> None:
+    with psycopg.connect(test_db.api_url) as conn:
+        for table in ("user_totp", "auth_challenges", "auth_attempts"):
+            row = conn.execute(
+                "SELECT has_any_column_privilege(%s, 'SELECT, INSERT, UPDATE')", (table,)
+            ).fetchone()
+            assert row == (False,), table
+
+
+def test_test_database_uses_production_default_privileges(test_db: TestDatabase) -> None:
+    """Guards the fixture itself: it must run deploy/postgres/initdb/roles.sql."""
+    with psycopg.connect(test_db.owner_url) as conn:
+        row = conn.execute(
+            "SELECT count(*) FROM pg_default_acl d JOIN pg_roles r ON r.oid = d.defaclrole "
+            "WHERE r.rolname = 'finance_owner'"
+        ).fetchone()
+    assert row is not None and row[0] >= 1

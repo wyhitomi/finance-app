@@ -40,6 +40,11 @@ Edge: Caddy. Quality: ruff, mypy --strict, pytest (+testcontainers); eslint, pre
    `app/db/session.py`. Policies filter by membership, role and, if present, `account_grants`.
    Helpers live in schema `app` (`app.visible_entity_ids()`, `app.has_role()`, ...).
 - Migrations/seed run as `finance_owner`. Never give the API that role.
+- Since migration 0007, new tables are NOT granted to `finance_api` by default: each migration
+  grants exactly what the API needs. Never grant SELECT on secret columns (token hashes,
+  public keys, TOTP secrets); never `select(Model)` on tables that have them.
+- Roles and default privileges live in `deploy/postgres/initdb/roles.sql`, which the tests
+  also execute: keep test and production grants identical.
 - Isolation tests in `backend/tests/isolation/` are the most important acceptance tests: any change
   touching tables or policies must keep them green and add cases for new tables.
 - Every write is recorded in `audit_log` (append-only, written by DB triggers).

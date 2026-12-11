@@ -306,6 +306,18 @@ class ServiceAccountOut(BaseModel):
     last_used_at: dt.datetime | None
 
 
+# Never select token_hash: finance_api has no privilege on it.
+SA_PUBLIC_COLUMNS = (
+    ServiceAccount.id,
+    ServiceAccount.name,
+    ServiceAccount.token_prefix,
+    ServiceAccount.scopes,
+    ServiceAccount.expires_at,
+    ServiceAccount.revoked_at,
+    ServiceAccount.last_used_at,
+)
+
+
 class ServiceAccountCreated(ServiceAccountOut):
     token: str  # shown once; only its hash is stored
 
@@ -330,9 +342,9 @@ async def create_service_account(
                 expires_at=dt.datetime.now(dt.UTC) + dt.timedelta(days=body.expires_in_days),
                 created_by=ctx.principal.user_id,
             )
-            .returning(ServiceAccount)
+            .returning(*SA_PUBLIC_COLUMNS)
         )
-    ).scalar_one()
+    ).one()
     return ServiceAccountCreated(
         **ServiceAccountOut.model_validate(sa, from_attributes=True).model_dump(), token=token
     )
@@ -342,11 +354,11 @@ async def create_service_account(
 async def list_service_accounts(ctx: Owner, db: DbSession) -> list[ServiceAccountOut]:
     rows = (
         await db.execute(
-            select(ServiceAccount)
+            select(*SA_PUBLIC_COLUMNS)
             .where(ServiceAccount.entity_id == ctx.entity_id)
             .order_by(ServiceAccount.created_at)
         )
-    ).scalars()
+    ).all()
     return [ServiceAccountOut.model_validate(r, from_attributes=True) for r in rows]
 
 
@@ -357,9 +369,9 @@ async def revoke_service_account(ctx: Owner, sa_id: uuid.UUID, db: DbSession) ->
             update(ServiceAccount)
             .where(ServiceAccount.id == sa_id, ServiceAccount.entity_id == ctx.entity_id)
             .values(revoked_at=dt.datetime.now(dt.UTC))
-            .returning(ServiceAccount)
+            .returning(*SA_PUBLIC_COLUMNS)
         )
-    ).scalar_one_or_none()
+    ).one_or_none()
     if sa is None:
         raise ApiError(404, "errors.not_found")
     return ServiceAccountOut.model_validate(sa, from_attributes=True)
