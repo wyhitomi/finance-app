@@ -14,12 +14,16 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
+pytest_plugins = ["tests.world"]
+
 OWNER_PW = "owner-test-pw"
 API_PW = "api-test-pw"
 
 
 @dataclass(frozen=True)
 class TestDatabase:
+    __test__ = False  # not a test class, despite the name
+
     admin_url: str  # superuser, test database
     owner_url: str  # finance_owner (migrations, seed)
     api_url: str  # finance_api (RLS applies)
@@ -46,7 +50,7 @@ def pg_server_url() -> Iterator[str]:
     if url:
         yield url.replace("postgresql+asyncpg://", "postgresql://")
         return
-    from testcontainers.postgres import PostgresContainer
+    from testcontainers.community.postgres import PostgresContainer
 
     with PostgresContainer("postgres:16-alpine", driver=None) as pg:
         yield pg.get_connection_url()

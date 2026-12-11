@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.db.session import ANONYMOUS, Actor, actor_session, make_sessionmaker
 from tests.conftest import TestDatabase
-from tests.isolation.conftest import World
+from tests.world import World
 
 
 async def test_actor_does_not_leak_to_next_transaction(test_db: TestDatabase, world: World) -> None:

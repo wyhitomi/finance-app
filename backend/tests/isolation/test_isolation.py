@@ -8,7 +8,7 @@ import pytest
 from psycopg.errors import InsufficientPrivilege
 
 from tests.conftest import TestDatabase
-from tests.isolation.conftest import World, as_actor
+from tests.world import World, as_actor
 
 # Table -> attribute of World holding its ids, keyed by account key ("A1", "R2", ...).
 ACCOUNT_SCOPED = {

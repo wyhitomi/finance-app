@@ -215,3 +215,4 @@ class AuditLog(Base):
     row_id: Mapped[str | None] = mapped_column(Text)
     before: Mapped[dict[str, object] | None] = mapped_column(JSONB)
     after: Mapped[dict[str, object] | None] = mapped_column(JSONB)
+    db_role: Mapped[str] = mapped_column(Text)
