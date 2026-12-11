@@ -1,0 +1,52 @@
+# Developer entry points. Run `make help` for a list.
+SHELL := /bin/bash
+COMPOSE := docker compose --env-file deploy/.env -f deploy/compose.yaml -f deploy/compose.dev.yaml
+BACKEND := cd backend &&
+FRONTEND := cd frontend &&
+
+.DEFAULT_GOAL := help
+
+.PHONY: help
+help: ## List targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
+
+.PHONY: install
+install: ## Install backend and frontend dependencies
+	$(BACKEND) uv sync
+	$(FRONTEND) npm ci
+
+.PHONY: dev
+dev: ## Start the full stack (HTTPS at https://financas.localhost)
+	$(COMPOSE) up --build -d
+	@echo "Open https://financas.localhost"
+
+.PHONY: down
+down: ## Stop the stack
+	$(COMPOSE) down
+
+.PHONY: logs
+logs: ## Follow stack logs
+	$(COMPOSE) logs -f
+
+.PHONY: lint
+lint: ## Lint and format-check backend and frontend
+	$(BACKEND) uv run ruff check . && uv run ruff format --check .
+	$(FRONTEND) npm run lint && npm run format:check
+
+.PHONY: typecheck
+typecheck: ## Static type checks
+	$(BACKEND) uv run mypy app tests
+	$(FRONTEND) npm run typecheck
+
+.PHONY: test
+test: ## Run all tests (uses testcontainers unless TEST_DATABASE_URL is set)
+	$(BACKEND) uv run pytest
+	$(FRONTEND) npm test
+
+.PHONY: check
+check: lint typecheck test ## Lint + types + tests
+
+.PHONY: fmt
+fmt: ## Auto-format code
+	$(BACKEND) uv run ruff format . && uv run ruff check --fix .
+	$(FRONTEND) npm run format
