@@ -1,0 +1,38 @@
+# Edge proxy. The frontend handler is imported from frontend.caddy:
+# static PWA files in the image, or the Vite dev server in development.
+{
+	admin off
+	skip_install_trust
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}
+
+{$FINAPP_DOMAIN:financas.localhost} {
+	tls {$CADDY_TLS:internal}
+	encode zstd gzip
+	import security_headers
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /healthz {
+		reverse_proxy api:8000
+	}
+	handle {
+		import /etc/caddy/frontend.caddy
+	}
+}
+
+# Internal healthcheck listener (not published).
+:8081 {
+	respond /caddy-health 200
+}

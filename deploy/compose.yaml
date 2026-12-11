@@ -1,0 +1,134 @@
+# Production-like stack. For development, `make dev` adds compose.dev.yaml on top.
+name: finapp
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-backend: &backend
+  <<: *hardening
+  image: ${FINAPP_IMAGE_PREFIX:-ghcr.io/wyhitomi/finance-app}-backend:${FINAPP_VERSION:-latest}
+  build: { context: ../backend }
+  user: "10001:10001"
+  tmpfs: ["/tmp"]
+  networks: [internal]
+  environment:
+    FINAPP_ENV: ${FINAPP_ENV:-production}
+    FINAPP_DATABASE_URL: postgresql+asyncpg://finance_api:${FINAPP_DB_API_PASSWORD:?set in .env}@postgres:5432/finance
+    FINAPP_MIGRATIONS_DATABASE_URL: postgresql+psycopg://finance_owner:${FINAPP_DB_OWNER_PASSWORD:?set in .env}@postgres:5432/finance
+    FINAPP_PUBLIC_ORIGIN: https://${FINAPP_DOMAIN:-financas.localhost}
+    FINAPP_RP_ID: ${FINAPP_DOMAIN:-financas.localhost}
+    FINAPP_ENCRYPTION_KEY: ${FINAPP_ENCRYPTION_KEY:?set in .env}
+    FINAPP_S3_ENDPOINT: http://minio:9000
+    FINAPP_S3_ACCESS_KEY: ${MINIO_ROOT_USER:?set in .env}
+    FINAPP_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?set in .env}
+    TZ: America/Sao_Paulo
+
+services:
+  caddy:
+    <<: *hardening
+    image: ${FINAPP_IMAGE_PREFIX:-ghcr.io/wyhitomi/finance-app}-edge:${FINAPP_VERSION:-latest}
+    build: { context: ../frontend }
+    cap_add: [NET_BIND_SERVICE]
+    ports:
+      - "${FINAPP_HTTP_PORT:-80}:80"
+      - "${FINAPP_HTTPS_PORT:-443}:443"
+      - "${FINAPP_HTTPS_PORT:-443}:443/udp"
+    environment:
+      FINAPP_DOMAIN: ${FINAPP_DOMAIN:-financas.localhost}
+      CADDY_TLS: ${CADDY_TLS:-internal}
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    tmpfs: ["/tmp"]
+    networks: [edge, internal]
+    depends_on:
+      api: { condition: service_healthy }
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    healthcheck: { disable: true }  # one-shot job; api waits for its successful exit
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *backend
+    command: ["procrastinate", "--app=app.worker.app.app", "worker"]
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.worker.healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  mcp:
+    <<: *backend
+    command: ["uvicorn", "app.mcp.server:app", "--host", "0.0.0.0", "--port", "8100"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8100/healthz', timeout=2).status == 200 else 1)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  postgres:
+    <<: *hardening
+    image: postgres:16-alpine
+    user: postgres
+    # Only reachable on the internal network: no published ports.
+    environment:
+      POSTGRES_DB: finance
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      FINAPP_DB_OWNER_PASSWORD: ${FINAPP_DB_OWNER_PASSWORD}
+      FINAPP_DB_API_PASSWORD: ${FINAPP_DB_API_PASSWORD}
+      TZ: America/Sao_Paulo
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+    tmpfs: ["/tmp", "/var/run/postgresql"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d finance"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    <<: *hardening
+    image: ${FINAPP_IMAGE_PREFIX:-ghcr.io/wyhitomi/finance-app}-minio:${FINAPP_VERSION:-latest}
+    build: { context: ./minio }
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BROWSER: "off"
+      MC_HOST_local: http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@127.0.0.1:9000
+    volumes:
+      - minio-data:/data
+    tmpfs: ["/tmp"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/mc", "--config-dir", "/tmp/.mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  edge: {}
+  internal:
+    internal: true  # no route to the internet; only caddy bridges both networks
+
+volumes:
+  caddy-data: {}
+  caddy-config: {}
+  postgres-data: {}
+  minio-data: {}

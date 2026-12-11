@@ -8,7 +8,11 @@ export default defineConfig({
     host: true,
     port: 5173,
     allowedHosts: true,
-    proxy: { '/api': 'http://localhost:8000' },
+    // Behind Caddy (make dev) the browser talks to port 443; standalone it is 5173.
+    hmr: process.env.VITE_HMR_CLIENT_PORT
+      ? { clientPort: Number(process.env.VITE_HMR_CLIENT_PORT) }
+      : undefined,
+    proxy: { '/api': process.env.VITE_API_PROXY ?? 'http://localhost:8000' },
   },
   test: {
     environment: 'jsdom',

@@ -1,0 +1,38 @@
+# Development overrides: Vite dev server with hot reload behind Caddy, API autoreload.
+services:
+  caddy:
+    volumes:
+      - ../frontend/caddy/frontend.dev.caddy:/etc/caddy/frontend.caddy:ro
+    depends_on:
+      web: { condition: service_healthy }
+
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    user: "node"
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run dev -- --host 0.0.0.0"]
+    environment:
+      VITE_API_PROXY: http://api:8000
+      VITE_HMR_CLIENT_PORT: "443"
+    volumes:
+      - ../frontend:/app
+      - web-node-modules:/app/node_modules
+    networks: [edge, internal]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+      start_period: 60s
+
+  api:
+    environment:
+      FINAPP_ENV: dev
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/app"]
+    volumes:
+      - ../backend/app:/app/app:ro
+
+volumes:
+  web-node-modules: {}

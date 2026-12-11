@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://finance_api:finance_api@localhost:5432/finance"
     # Connection used by migrations and seed: the table owner role.
     migrations_database_url: str = (
-        "postgresql+asyncpg://finance_owner:finance_owner@localhost:5432/finance"
+        "postgresql+psycopg://finance_owner:finance_owner@localhost:5432/finance"
     )
     timezone: str = "America/Sao_Paulo"
     default_currency: str = "BRL"

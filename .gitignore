@@ -18,3 +18,4 @@ deploy/.env
 # Local data
 backups/
 *.dump
+deploy/caddy-root.crt

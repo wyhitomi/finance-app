@@ -15,10 +15,23 @@ install: ## Install backend and frontend dependencies
 	$(BACKEND) uv sync
 	$(FRONTEND) npm ci
 
+.PHONY: env
+env: ## Create deploy/.env with random secrets (if missing)
+	@sh deploy/gen-env.sh
+
 .PHONY: dev
-dev: ## Start the full stack (HTTPS at https://financas.localhost)
-	$(COMPOSE) up --build -d
+dev: env ## Start the full stack (HTTPS at https://financas.localhost)
+	$(COMPOSE) up --build -d --wait
 	@echo "Open https://financas.localhost"
+
+.PHONY: trust
+trust: ## Export Caddy's local root CA to deploy/caddy-root.crt (import it in your OS/browser)
+	$(COMPOSE) cp caddy:/data/caddy/pki/authorities/local/root.crt deploy/caddy-root.crt
+	@echo "Import deploy/caddy-root.crt as a trusted root CA (see README)."
+
+.PHONY: ps
+ps: ## Show service status and health
+	$(COMPOSE) ps
 
 .PHONY: down
 down: ## Stop the stack
