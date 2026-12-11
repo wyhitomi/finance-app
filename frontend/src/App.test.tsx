@@ -37,3 +37,29 @@ test('signed-in users see their entities and accounts', async () => {
   expect(screen.getByRole('option', { name: 'PF Ana' })).toBeInTheDocument()
   expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument()
 })
+
+test('signing out returns to the login screen', async () => {
+  const fetchMock = mockApi({
+    'GET /api/auth/me': [
+      200,
+      {
+        id: 'u1',
+        email: 'ana@example.test',
+        display_name: 'Ana',
+        locale: 'pt-BR',
+        totp_enabled: false,
+        passkeys: 1,
+        entities: [],
+      },
+    ],
+    'POST /api/auth/logout': [200, { ok: true }],
+  })
+  Object.defineProperty(window, 'PublicKeyCredential', {
+    value: function () {},
+    configurable: true,
+  })
+  render(<App />)
+  ;(await screen.findByRole('button', { name: 'Sair' })).click()
+  expect(await screen.findByRole('button', { name: 'Entrar com passkey' })).toBeInTheDocument()
+  expect(fetchMock.mock.calls.some(([url]) => String(url) === '/api/auth/logout')).toBe(true)
+})

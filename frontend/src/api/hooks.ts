@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api, post } from './client'
+import { signedOut } from './queryClient'
 import type { Account, AccountInput, Me } from './types'
 
 export function useMe() {
@@ -38,9 +39,6 @@ export function useLogout() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => post('/api/auth/logout'),
-    onSuccess: () => {
-      queryClient.clear()
-      queryClient.setQueryData(['me'], null)
-    },
+    onSuccess: () => signedOut(queryClient),
   })
 }
