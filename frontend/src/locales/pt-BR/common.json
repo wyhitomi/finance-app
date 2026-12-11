@@ -3,7 +3,84 @@
     "name": "Finanças",
     "tagline": "Finanças pessoais, da família e das empresas em um só lugar."
   },
+  "common": {
+    "cancel": "Cancelar",
+    "language": "Idioma",
+    "loading": "Carregando…",
+    "logout": "Sair",
+    "save": "Salvar",
+    "saving": "Salvando…"
+  },
+  "languages": {
+    "pt-BR": "Português",
+    "en": "English"
+  },
+  "errors": {
+    "unknown": "Algo deu errado. Tente de novo."
+  },
   "format": {
     "accountCount": "{count, plural, =0 {Nenhuma conta} one {# conta} other {# contas}}"
+  },
+  "login": {
+    "passkey": "Entrar com passkey",
+    "waiting": "Aguardando confirmação…",
+    "cancelled": "A operação foi cancelada.",
+    "useTotp": "Usar código do app autenticador",
+    "email": "E-mail",
+    "code": "Código de 6 dígitos",
+    "totpSubmit": "Entrar com código",
+    "inviteOnly": "O acesso é somente por convite."
+  },
+  "invite": {
+    "title": "Boas-vindas!",
+    "toEntity": "Você foi convidado(a) para {entity} como {role}.",
+    "enroll": "Cadastre a passkey deste dispositivo para acessar sua conta.",
+    "displayName": "Seu nome",
+    "createPasskey": "Criar passkey e entrar",
+    "passkeyHelp": "A passkey usa a biometria ou o PIN do seu aparelho. Nenhuma senha é criada."
+  },
+  "shell": {
+    "greeting": "Olá, {name}"
+  },
+  "entity": {
+    "switcherLabel": "Entidade",
+    "none": "Você ainda não participa de nenhuma entidade.",
+    "kind": {
+      "personal": "Pessoal",
+      "family": "Família",
+      "company": "Empresas"
+    }
+  },
+  "roles": {
+    "owner": "Responsável",
+    "approver": "Aprovador(a)",
+    "editor": "Editor(a)",
+    "viewer": "Leitura"
+  },
+  "accounts": {
+    "title": "Contas",
+    "new": "Nova conta",
+    "empty": "Nenhuma conta cadastrada ainda.",
+    "emptyReadOnly": "Peça a quem é responsável pela entidade para cadastrar as contas.",
+    "openingOn": "saldo inicial em {date}",
+    "totalOpening": "Total dos saldos iniciais",
+    "form": {
+      "title": "Nova conta",
+      "name": "Nome",
+      "type": "Tipo",
+      "openingBalance": "Saldo inicial",
+      "openingBalanceDate": "Data do saldo",
+      "institution": "Instituição (opcional)",
+      "invalidAmount": "Valor inválido. Use o formato 1.234,56."
+    },
+    "type": {
+      "checking": "Conta corrente",
+      "savings": "Poupança",
+      "savings_box": "Caixinha",
+      "wallet": "Carteira digital",
+      "credit_card": "Cartão de crédito",
+      "investment": "Investimentos",
+      "cash": "Dinheiro"
+    }
   }
 }

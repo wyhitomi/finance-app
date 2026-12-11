@@ -1,0 +1,303 @@
+/* Mobile-first styles. Breakpoint at 720px widens the layout for tablets/desktops. */
+:root {
+  --brand: #5b21b6;
+  --brand-dark: #4c1d95;
+  --brand-soft: #ede9fe;
+  --bg: #f6f5fb;
+  --surface: #ffffff;
+  --text: #1f1933;
+  --muted: #6b6480;
+  --danger: #b42318;
+  --border: #e4e0f0;
+  --radius: 14px;
+  --tap: 44px;
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14111d;
+    --surface: #1e1a2b;
+    --text: #f1eefb;
+    --muted: #a59fba;
+    --border: #2f2942;
+    --brand-soft: #2e1f52;
+    --danger: #ff8a80;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 0.25rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  min-height: var(--tap);
+  border-radius: 10px;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  outline-offset: 2px;
+}
+
+button {
+  border: 0;
+  padding: 0.5rem 1rem;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--brand-dark);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+button.secondary {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+button.link {
+  background: none;
+  color: var(--brand);
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+button.primary-lg {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.negative {
+  color: var(--danger);
+}
+
+.center {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Auth pages */
+.auth-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.auth-card {
+  width: min(100%, 400px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  text-align: center;
+  align-items: center;
+}
+
+.auth-card .form {
+  width: 100%;
+  text-align: left;
+}
+
+/* Forms */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+.form .row {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.form .actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+/* Shell */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(0.5rem, env(safe-area-inset-top)) 0.75rem 0.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.entity-switcher {
+  flex: 1;
+  min-width: 0;
+}
+
+.entity-switcher select {
+  font-weight: 600;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.topbar-actions select {
+  width: auto;
+}
+
+.content {
+  padding: 1rem 0.75rem calc(1.5rem + env(safe-area-inset-bottom));
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.section-header p {
+  margin: 0;
+}
+
+.account-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.account {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.account > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.account .amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  text-align: center;
+}
+
+@media (min-width: 720px) {
+  .content {
+    padding: 2rem 1.5rem;
+  }
+
+  .form .row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .account-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}

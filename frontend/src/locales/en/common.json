@@ -3,7 +3,30 @@
     "name": "Finances",
     "tagline": "Personal, family and business finances in one place."
   },
+  "common": {
+    "cancel": "Cancel",
+    "language": "Language",
+    "loading": "Loading…",
+    "logout": "Sign out",
+    "save": "Save",
+    "saving": "Saving…"
+  },
+  "languages": {
+    "pt-BR": "Português",
+    "en": "English"
+  },
   "format": {
     "accountCount": "{count, plural, =0 {No accounts} one {# account} other {# accounts}}"
+  },
+  "login": {
+    "passkey": "Sign in with a passkey",
+    "useTotp": "Use an authenticator app code",
+    "email": "Email",
+    "code": "6-digit code",
+    "totpSubmit": "Sign in with code"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "new": "New account"
   }
 }

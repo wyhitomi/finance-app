@@ -53,7 +53,9 @@ const problems = []
 for (const [key, file] of used) {
   if (!base.has(key)) problems.push(`missing in ${DEFAULT}: "${key}" (used in ${file})`)
 }
-for (const locale of readdirSync(localesDir).filter((l) => l !== DEFAULT)) {
+for (const locale of readdirSync(localesDir).filter(
+  (l) => l !== DEFAULT && statSync(join(localesDir, l)).isDirectory(),
+)) {
   const keys = loadCatalog(locale)
   for (const key of keys) {
     if (!base.has(key)) problems.push(`${locale} has "${key}", which ${DEFAULT} lacks`)
