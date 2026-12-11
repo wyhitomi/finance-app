@@ -1,0 +1,9 @@
+{
+  "auth.account_locked": "Access temporarily locked after too many attempts. Try again later.",
+  "auth.invalid_credentials": "Could not sign in. Check your details and try again.",
+  "auth.not_authenticated": "Please sign in to continue.",
+  "auth.rate_limited": "Too many attempts. Please wait a few minutes.",
+  "errors.forbidden": "You do not have permission for this action.",
+  "errors.not_found": "Record not found.",
+  "errors.validation": "Some fields are invalid."
+}

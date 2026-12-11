@@ -14,7 +14,13 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
-pytest_plugins = ["tests.world"]
+# Test-time settings, before anything reads them (get_settings is cached).
+os.environ.setdefault("FINAPP_ENCRYPTION_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+os.environ.setdefault("FINAPP_PUBLIC_ORIGIN", "https://financas.localhost")
+os.environ.setdefault("FINAPP_RP_ID", "financas.localhost")
+os.environ.setdefault("FINAPP_ENV", "test")
+
+pytest_plugins = ["tests.world", "tests.api_fixtures"]
 
 OWNER_PW = "owner-test-pw"
 API_PW = "api-test-pw"

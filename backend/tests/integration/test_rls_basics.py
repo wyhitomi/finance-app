@@ -16,6 +16,12 @@ RLS_TABLES = {
     "transactions",
     "splits",
     "audit_log",
+    "webauthn_credentials",
+    "user_totp",
+    "sessions",
+    "invitations",
+    "auth_challenges",
+    "auth_attempts",
 }
 
 
@@ -46,10 +52,7 @@ def test_every_public_table_is_covered(test_db: TestDatabase) -> None:
                WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'
                  AND relname NOT LIKE 'procrastinate%%' AND relname <> 'alembic_version'"""
         ).fetchall()
-    assert {r[0] for r in rows} <= RLS_TABLES | AUTH_TABLES
-
-
-AUTH_TABLES: set[str] = set()
+    assert {r[0] for r in rows} <= RLS_TABLES
 
 
 def test_anonymous_sees_nothing(test_db: TestDatabase) -> None:
@@ -58,5 +61,27 @@ def test_anonymous_sees_nothing(test_db: TestDatabase) -> None:
         owner.commit()
     with psycopg.connect(test_db.api_url) as conn:
         for table in sorted(RLS_TABLES):
-            row = conn.execute(f"SELECT count(*) FROM {table}").fetchone()
-            assert row == (0,), table
+            # Some auth tables are not granted at all (definer functions only): also fine.
+            granted = conn.execute(
+                "SELECT has_table_privilege(%s, 'SELECT') "
+                "OR has_any_column_privilege(%s, 'SELECT')",
+                (table, table),
+            ).fetchone()
+            if granted == (True,):
+                row = conn.execute(f"SELECT count(id) FROM {table}").fetchone()
+                assert row == (0,), table
+
+
+def test_secret_columns_are_not_readable_by_api(test_db: TestDatabase) -> None:
+    with psycopg.connect(test_db.api_url) as conn:
+        for table, column in (
+            ("webauthn_credentials", "public_key"),
+            ("sessions", "token_hash"),
+            ("invitations", "token_hash"),
+            ("user_totp", "secret_enc"),
+            ("auth_challenges", "challenge"),
+        ):
+            row = conn.execute(
+                "SELECT has_column_privilege(%s, %s, 'SELECT')", (table, column)
+            ).fetchone()
+            assert row == (False,), f"{table}.{column}"

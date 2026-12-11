@@ -1,0 +1,17 @@
+{
+  "auth.account_locked": "Acesso bloqueado temporariamente por excesso de tentativas. Tente de novo mais tarde.",
+  "auth.challenge_expired": "A solicitação expirou. Tente de novo.",
+  "auth.forbidden_origin": "Origem da requisição não permitida.",
+  "auth.invalid_credentials": "Não foi possível entrar. Verifique os dados e tente de novo.",
+  "auth.invitation_invalid": "Convite inválido ou expirado.",
+  "auth.not_authenticated": "Você precisa entrar para continuar.",
+  "auth.passkey_failed": "Não foi possível validar a passkey.",
+  "auth.rate_limited": "Muitas tentativas. Aguarde alguns minutos.",
+  "auth.totp_already_enabled": "O código de verificação já está ativado.",
+  "auth.totp_invalid": "Código inválido.",
+  "auth.totp_not_started": "Comece a configuração do código de verificação primeiro.",
+  "errors.conflict": "Já existe um registro com esses dados.",
+  "errors.forbidden": "Você não tem permissão para esta ação.",
+  "errors.not_found": "Registro não encontrado.",
+  "errors.validation": "Alguns campos estão inválidos."
+}
